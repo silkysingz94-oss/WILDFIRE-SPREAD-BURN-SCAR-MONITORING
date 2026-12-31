@@ -1,0 +1,1395 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SILKYSINGZ GEOAI | Gambia Wildfire Intelligence</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+:root{
+ --red:#CE1126;--blue:#0C1C8C;--green:#3A7728;
+ --ink:#172033;--muted:#667085;--line:#e5e9f0;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Arial,sans-serif;color:var(--ink);background:#f3f5f8}
+header{
+ height:65px;background:#101a32;color:white;padding:0 17px;
+ display:flex;align-items:center;justify-content:space-between;
+ border-bottom:3px solid var(--red)
+}
+.brand{font-size:15px;font-weight:800;letter-spacing:.5px}
+.brand small{display:block;font-size:9px;color:#cbd5e1;letter-spacing:1.2px;margin-top:4px}
+.header-right{text-align:right;font-size:10px;color:#dbe3f1;line-height:1.5}
+main{
+ height:calc(100% - 65px);
+ display:grid;
+ grid-template-columns:minmax(260px,1fr) minmax(360px,1.5fr) minmax(260px,1fr);
+ gap:9px;padding:9px;min-height:0
+}
+.panel{background:white;border:1px solid var(--line);border-radius:9px;padding:13px;overflow:auto;min-height:0}
+.map-panel{background:white;border:1px solid var(--line);border-radius:9px;display:flex;flex-direction:column;overflow:hidden;min-height:350px;position:relative}
+.title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--line);padding-bottom:9px;margin:0 0 12px}
+.group{margin-bottom:15px}
+.group h3{font-size:11px;text-transform:uppercase;color:#475467;letter-spacing:.5px;margin:0 0 8px}
+label{display:block;font-size:11px;font-weight:650;color:#475467;margin:7px 0 4px}
+input,select,button{font:inherit}
+input[type=text],input[type=password],input[type=number],input[type=date],select{
+ width:100%;padding:8px;border:1px solid #d6dce6;border-radius:6px;font-size:12px;background:white
+}
+input[type=range]{width:100%;accent-color:var(--blue)}
+input[type=file]{font-size:10px;width:100%;margin-top:5px}
+button{border:0;border-radius:6px;padding:9px 10px;font-size:11px;font-weight:750;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+.primary{background:var(--blue);color:white}
+.secondary{background:#edf1f7;color:#24324a}
+.btnrow{display:flex;gap:7px;margin:7px 0}
+.btnrow button{flex:1}
+.note{font-size:10px;line-height:1.5;background:#f7f9fc;border-left:3px solid var(--blue);padding:8px;margin-top:7px;color:#475467}
+.warning{background:#fff8e8;border-color:#d97706}
+.status{font-size:10px;color:#475467;line-height:1.5;margin-top:7px;min-height:16px;overflow-wrap:anywhere}
+.map-toolbar{min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;border-bottom:1px solid var(--line);font-size:11px;background:white;flex-wrap:wrap}
+#map{width:100%;height:100%;flex:1;min-height:350px;background:#e8edf2;z-index:1}
+.map-controls{display:flex;gap:5px;align-items:center}
+.map-controls select{width:auto;max-width:150px;padding:6px;font-size:10px}
+.map-status{font-size:9px;color:#475467;max-width:170px;text-align:right}
+.legend{position:absolute;z-index:500;bottom:17px;left:12px;background:#ffffffed;padding:9px 11px;border-radius:7px;box-shadow:0 1px 8px #0002;font-size:10px;line-height:1.8;pointer-events:none}
+.swatch{width:10px;height:10px;display:inline-block;margin-right:5px;border-radius:2px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.kpi{border:1px solid var(--line);border-radius:7px;padding:9px}
+.kpi .v{font-size:19px;font-weight:850;display:block}
+.kpi .k{font-size:9px;color:var(--muted);text-transform:uppercase;margin-top:3px}
+.metric{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #eef0f4;font-size:11px}
+.metric b{font-variant-numeric:tabular-nums;text-align:right}
+.chartbox{height:180px;position:relative;margin:12px 0}
+.small{font-size:10px;line-height:1.5;color:var(--muted)}
+.pill{font-size:9px;background:#edf1f7;border-radius:20px;padding:4px 7px}
+footer{font-size:9px;color:#667085;text-align:center;padding:9px 0;line-height:1.5;border-top:1px solid var(--line)}
+#areaSummary{font-size:10px;background:#eef3ff;padding:8px;border-radius:6px;line-height:1.5}
+@media(max-width:950px){
+ main{height:auto;min-height:calc(100% - 65px);grid-template-columns:1fr;grid-template-rows:auto 65vh auto}
+ .map-panel{min-height:65vh}
+ #map{min-height:450px}
+}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="brand">SILKYSINGZ GEOAI
+  <small>GAMBIA WILDFIRE SPREAD & BURN-SCAR MONITORING</small>
+ </div>
+ <div class="header-right">WILDFIRE INTELLIGENCE<br>THE GAMBIA • WEST AFRICA</div>
+</header>
+
+<main>
+
+<section class="panel">
+<h2 class="title">Geographic controls</h2>
+
+<div class="group">
+<h3>Selected analysis boundary</h3>
+<label>Upload Gambia EA GeoJSON</label>
+<input id="eaFile" type="file" accept=".json,.geojson">
+
+<label>LGA / Region</label>
+<select id="lga" disabled><option value="">Upload EA GeoJSON first</option></select>
+
+<label>District</label>
+<select id="district" disabled><option value="">All districts</option></select>
+
+<label>Ward</label>
+<select id="ward" disabled><option value="">All wards</option></select>
+
+<label>Enumeration Area</label>
+<select id="ea" disabled><option value="">All EAs</option></select>
+
+<div id="areaSummary">Upload Census_EAs_Geo.json and select an area to begin.</div>
+<div class="btnrow">
+<button class="secondary" id="resetArea">Reset geographic selection</button>
+</div>
+<div class="note">The selected boundary is assembled from the matching EA polygons in your GeoJSON. The application uses those polygons as the geographic analysis mask.</div>
+</div>
+
+<div class="group">
+<h3>Ignition location</h3>
+<label>Latitude</label>
+<input id="lat" type="number" step=".00001" value="13.45490">
+<label>Longitude</label>
+<input id="lon" type="number" step=".00001" value="-16.57900">
+<div class="note">Click inside the selected area on the map to place the scenario ignition point.</div>
+</div>
+
+<div class="group">
+<h3>Simulation settings</h3>
+<label>Simulation duration</label>
+<select id="days">
+<option value="1">1 day</option>
+<option value="3">3 days</option>
+<option value="7" selected>7 days</option>
+<option value="10">10 days</option>
+<option value="14">14 days</option>
+</select>
+
+<label>Grid resolution</label>
+<select id="cell">
+<option value="100">100 metres</option>
+<option value="250" selected>250 metres</option>
+<option value="500">500 metres</option>
+</select>
+
+<label>Wind direction: <span id="windVal">0°</span></label>
+<input id="wind" type="range" min="0" max="359" value="0">
+
+<label>Wind speed: <span id="speedVal">15 km/h</span></label>
+<input id="speed" type="range" min="0" max="50" value="15">
+
+<label>Fuel dryness: <span id="dryVal">70%</span></label>
+<input id="dry" type="range" min="10" max="100" value="70">
+
+<label>Relative humidity: <span id="humidVal">35%</span></label>
+<input id="humid" type="range" min="10" max="100" value="35">
+
+<label>Terrain multiplier: <span id="terrainVal">1.0×</span></label>
+<input id="terrain" type="range" min="5" max="20" value="10">
+
+<div class="note warning">Exploratory scenario only. The spread engine is not calibrated for operational fire prediction.</div>
+</div>
+
+<div class="group">
+<h3>NASA FIRMS active fire</h3>
+<label>NASA MAP_KEY</label>
+<input id="mapkey" type="password" autocomplete="off" placeholder="Enter NASA FIRMS key">
+
+<label>Satellite product</label>
+<select id="sensor">
+<option value="VIIRS_SNPP_NRT">VIIRS Suomi-NPP NRT</option>
+<option value="VIIRS_NOAA20_NRT">VIIRS NOAA-20 NRT</option>
+<option value="VIIRS_NOAA21_NRT">VIIRS NOAA-21 NRT</option>
+<option value="MODIS_NRT">MODIS NRT</option>
+</select>
+
+<label>Recent period</label>
+<select id="period">
+<option value="1">1 day</option>
+<option value="2">2 days</option>
+<option value="3">3 days</option>
+<option value="5" selected>5 days</option>
+</select>
+
+<label>Historical date (optional)</label>
+<input id="startDate" type="date">
+<button class="primary" id="loadFirms" style="width:100%;margin-top:8px">Load fire detections in selected area</button>
+<div id="firmsStatus" class="status">Select an area before loading detections.</div>
+</div>
+
+<div class="group">
+<h3>Observed burn perimeter</h3>
+<label>Upload GeoJSON</label>
+<input id="perimeterFile" type="file" accept=".json,.geojson">
+<div class="small">Perimeter validation is evaluated against the selected area.</div>
+</div>
+
+<div class="btnrow">
+<button class="primary" id="run">Run selected-area simulation</button>
+<button class="secondary" id="clear">Clear outputs</button>
+</div>
+<div class="btnrow">
+<button class="secondary" id="export">Export predicted GeoJSON</button>
+<button class="secondary" id="report">Export report CSV</button>
+</div>
+<div id="status" class="status">Upload an EA GeoJSON to begin.</div>
+
+<footer>
+Produced by Ansu Singhateh<br>
+GIS Analyst | GIS / Cartography Unit | Gambia Bureau of Statistics<br>
+<b>SILKYSINGZ GEOAI • Research and educational use</b>
+</footer>
+</section>
+
+<section class="map-panel">
+ <div class="map-toolbar">
+  <b>Selected-area wildfire map</b>
+  <div class="map-controls">
+   <select id="basemapSelect">
+    <option>OpenStreetMap</option>
+    <option>Esri Satellite</option>
+    <option>Carto Light</option>
+    <option>Carto Dark</option>
+    <option>OpenTopoMap</option>
+   </select>
+   <span class="map-status" id="mapStatus">Starting map…</span>
+  </div>
+ </div>
+ <div id="map"></div>
+ <div class="legend">
+  <div><span class="swatch" style="background:#f04438"></span>Predicted burn probability ≥50%</div>
+  <div><span class="swatch" style="background:#12b8d2"></span>Observed perimeter</div>
+  <div><span class="swatch" style="background:#f79009"></span>FIRMS detections</div>
+  <div><span class="swatch" style="background:#172b4d"></span>Ignition location</div>
+  <div><span class="swatch" style="background:#0C1C8C"></span>Selected EA boundary</div>
+ </div>
+</section>
+
+<section class="panel">
+<h2 class="title">Selected-area analytics</h2>
+
+<div class="kpis">
+ <div class="kpi"><span class="v" id="predArea">—</span><span class="k">Predicted area ha</span></div>
+ <div class="kpi"><span class="v" id="obsArea">—</span><span class="k">Observed area ha</span></div>
+ <div class="kpi"><span class="v" id="precision">—</span><span class="k">Precision</span></div>
+ <div class="kpi"><span class="v" id="recall">—</span><span class="k">Recall</span></div>
+ <div class="kpi"><span class="v" id="iou">—</span><span class="k">IoU</span></div>
+ <div class="kpi"><span class="v" id="missed">—</span><span class="k">Missed area ha</span></div>
+</div>
+
+<div class="group" style="margin-top:15px">
+<h3>Validation statistics</h3>
+<div class="metric"><span>True positives</span><b id="tp">—</b></div>
+<div class="metric"><span>False positives</span><b id="fp">—</b></div>
+<div class="metric"><span>False negatives</span><b id="fn">—</b></div>
+<div class="metric"><span>Selected area ha</span><b id="selectedAreaHa">—</b></div>
+<div class="metric"><span>Grid resolution</span><b id="gridInfo">—</b></div>
+<div class="metric"><span>FIRMS detections in area</span><b id="hotCount">0</b></div>
+<div class="metric"><span>High-confidence detections</span><b id="highCount">—</b></div>
+<div class="metric"><span>Mean FRP</span><b id="meanFrp">—</b></div>
+</div>
+
+<div class="group">
+<h3>Predicted spread by day</h3>
+<div class="chartbox"><canvas id="growthChart"></canvas></div>
+</div>
+
+<div class="group">
+<h3>Interpretation</h3>
+<div class="small" id="interpretation">Select a geographic area to begin.</div>
+</div>
+
+<div class="group">
+<h3>Methodological limitations</h3>
+<div class="small">
+• Only uploaded EA polygons are used to define geographic boundaries.<br>
+• Active-fire detections are not burned-area perimeters.<br>
+• Satellite detections may be affected by clouds and overpass timing.<br>
+• The simulation is illustrative and requires local calibration.
+</div>
+</div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const status=t=>$("status").textContent=t;
+const mapStatus=t=>$("mapStatus").textContent=t;
+
+let map=null;
+let currentBase=null;
+let eaData=null;
+let allEA=[];
+let selectedFeatures=[];
+let selectedBoundary=null;
+let selectedAreaName="";
+let ignitionMarker=null;
+let predictionLayer=null;
+let eaLayer=null;
+let observedLayer=null;
+let hotspotLayer=null;
+let observedGeo=null;
+let simulation=null;
+let hotspots=[];
+let chart=null;
+
+/* ------------------------------------------------
+   BASEMAPS
+------------------------------------------------ */
+
+const baseDefinitions={
+ "OpenStreetMap":{
+  url:"https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  options:{maxZoom:19,subdomains:"abc",attribution:"© OpenStreetMap"}
+ },
+ "Esri Satellite":{
+  url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  options:{maxZoom:19,attribution:"Tiles © Esri"}
+ },
+ "Carto Light":{
+  url:"https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+  options:{maxZoom:20,subdomains:"abcd",attribution:"© CARTO"}
+ },
+ "Carto Dark":{
+  url:"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+  options:{maxZoom:20,subdomains:"abcd",attribution:"© CARTO"}
+ },
+ "OpenTopoMap":{
+  url:"https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+  options:{maxZoom:17,subdomains:"abc",attribution:"© OpenTopoMap"}
+ }
+};
+
+const basemaps={};
+const tileErrors={};
+let fallbackTimer=null;
+
+function initializeMap(){
+ map=L.map("map",{center:[13.45,-15.55],zoom:8,preferCanvas:true});
+
+ Object.entries(baseDefinitions).forEach(([name,def])=>{
+  const layer=L.tileLayer(def.url,{
+   ...def.options,
+   keepBuffer:3,
+   updateWhenIdle:true,
+   updateWhenZooming:false
+  });
+
+  tileErrors[name]=0;
+
+  layer.on("tileerror",()=>{
+   tileErrors[name]++;
+   if(name===currentBase&&tileErrors[name]>=3){
+    mapStatus(name+" tiles unavailable");
+    fallbackBasemap(name);
+   }
+  });
+
+  layer.on("tileload",()=>{
+   if(name===currentBase){
+    mapStatus("Showing "+name);
+    if(fallbackTimer)clearTimeout(fallbackTimer);
+   }
+  });
+
+  basemaps[name]=layer;
+ });
+
+ observedLayer=L.geoJSON(null,{
+  style:{color:"#12b8d2",weight:2,fillColor:"#12b8d2",fillOpacity:.15}
+ }).addTo(map);
+
+ hotspotLayer=L.layerGroup().addTo(map);
+
+ $("basemapSelect").addEventListener("change",e=>changeBasemap(e.target.value));
+
+ L.control.scale({metric:true,imperial:false}).addTo(map);
+
+ setTimeout(()=>map.invalidateSize(true),300);
+ setTimeout(()=>map.invalidateSize(true),1200);
+}
+
+function changeBasemap(name){
+ if(currentBase&&basemaps[currentBase])map.removeLayer(basemaps[currentBase]);
+ currentBase=name;
+ tileErrors[name]=0;
+ basemaps[name].addTo(map);
+ $("basemapSelect").value=name;
+ mapStatus("Loading "+name+"…");
+ if(fallbackTimer)clearTimeout(fallbackTimer);
+ fallbackTimer=setTimeout(()=>{
+  if(tileErrors[name]>=3)fallbackBasemap(name);
+ },9000);
+}
+
+function fallbackBasemap(failed){
+ const order=["OpenStreetMap","Esri Satellite","Carto Light","Carto Dark","OpenTopoMap"];
+ const next=order.find(n=>n!==failed&&n!==currentBase);
+ if(next){
+  mapStatus("Trying "+next+"…");
+  setTimeout(()=>changeBasemap(next),800);
+ }
+}
+
+/* ------------------------------------------------
+   DATA HELPERS
+------------------------------------------------ */
+
+function getProp(f,names){
+ for(const n of names){
+  if(f.properties&&f.properties[n]!=null)return String(f.properties[n]);
+ }
+ return "";
+}
+
+function lgaOf(f){return getProp(f,["lganame","LGA","lga","region","Region"]);}
+function districtOf(f){return getProp(f,["distname","district","District"]);}
+function wardOf(f){return getProp(f,["wardname","ward","Ward"]);}
+function eaOf(f){return getProp(f,["eaname","EA_code","ea_code","EA","ea"]);}
+function validPolygon(f){
+ return f&&f.geometry&&["Polygon","MultiPolygon"].includes(f.geometry.type);
+}
+
+function uniqueSorted(values){
+ return [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+}
+
+function fillSelect(id,items,placeholder){
+ const el=$(id),old=el.value;
+ el.innerHTML="";
+ const first=document.createElement("option");
+ first.value="";first.textContent=placeholder;
+ el.appendChild(first);
+ items.forEach(item=>{
+  const o=document.createElement("option");
+  o.value=item;o.textContent=item;el.appendChild(o);
+ });
+ if(items.includes(old))el.value=old;
+ el.disabled=false;
+}
+
+function selectedHierarchy(){
+ return {
+  lga:$("lga").value,
+  district:$("district").value,
+  ward:$("ward").value,
+  ea:$("ea").value
+ };
+}
+
+function matchingFeatures(){
+ const s=selectedHierarchy();
+
+ return allEA.filter(f=>
+  (!s.lga||lgaOf(f)===s.lga)&&
+  (!s.district||districtOf(f)===s.district)&&
+  (!s.ward||wardOf(f)===s.ward)&&
+  (!s.ea||eaOf(f)===s.ea)
+ );
+}
+
+/* ------------------------------------------------
+   SELECTED AREA
+------------------------------------------------ */
+
+function buildSelectedArea(){
+ selectedFeatures=matchingFeatures().filter(validPolygon);
+
+ if(!selectedFeatures.length){
+  selectedBoundary=null;
+  selectedAreaName="No selected boundary";
+  return false;
+ }
+
+ // Keep selected EA geometries as a FeatureCollection.
+ // Spatial membership tests use these original polygons.
+ selectedBoundary={
+  type:"FeatureCollection",
+  features:selectedFeatures
+ };
+
+ const s=selectedHierarchy();
+ const parts=[];
+ if(s.lga)parts.push(s.lga);
+ if(s.district)parts.push(s.district);
+ if(s.ward)parts.push(s.ward);
+ if(s.ea)parts.push("EA "+s.ea);
+ selectedAreaName=parts.length?parts.join(" / "):"All uploaded EAs";
+
+ return true;
+}
+
+function pointInsideSelected(lon,lat){
+ if(!selectedFeatures.length)return false;
+ const pt=turf.point([lon,lat]);
+
+ return selectedFeatures.some(f=>{
+  try{return turf.booleanPointInPolygon(pt,f);}
+  catch(e){return false;}
+ });
+}
+
+function featureIntersectsSelected(feature){
+ if(!feature||!feature.geometry||!selectedFeatures.length)return false;
+ try{
+  return selectedFeatures.some(f=>turf.booleanIntersects(feature,f));
+ }catch(e){return false;}
+}
+
+function selectedAreaBounds(){
+ let bounds=null;
+ selectedFeatures.forEach(f=>{
+  try{
+   const b=L.geoJSON(f).getBounds();
+   if(b.isValid()){
+    if(!bounds)bounds=L.latLngBounds(b.getSouthWest(),b.getNorthEast());
+    else bounds.extend(b);
+   }
+  }catch(e){}
+ });
+ return bounds;
+}
+
+function selectedAreaSizeHa(){
+ let area=0;
+ selectedFeatures.forEach(f=>{
+  try{area+=turf.area(f)/10000;}catch(e){}
+ });
+ return area;
+}
+
+function updateAreaMap(){
+ if(eaLayer)map.removeLayer(eaLayer);
+
+ if(!buildSelectedArea()){
+  $("areaSummary").textContent="No matching EA polygons were found.";
+  return;
+ }
+
+ eaLayer=L.geoJSON(selectedBoundary,{
+  style:{
+   color:"#0C1C8C",
+   weight:1,
+   fillColor:"#4278d4",
+   fillOpacity:.07
+  },
+  onEachFeature:(f,l)=>{
+   l.bindPopup(
+    "<b>"+eaOf(f)+"</b><br>"+
+    lgaOf(f)+"<br>"+districtOf(f)+"<br>"+wardOf(f)
+   );
+  }
+ }).addTo(map);
+
+ const bounds=selectedAreaBounds();
+ if(bounds&&bounds.isValid())map.fitBounds(bounds.pad(.06));
+
+ const area=selectedAreaSizeHa();
+ $("selectedAreaHa").textContent=area.toLocaleString(undefined,{maximumFractionDigits:1});
+
+ $("areaSummary").innerHTML=
+  "<b>Current analysis boundary</b><br>"+selectedAreaName+
+  "<br><b>Included EAs:</b> "+selectedFeatures.length.toLocaleString()+
+  "<br><b>Approximate area:</b> "+area.toLocaleString(undefined,{maximumFractionDigits:1})+" ha";
+
+ setMapIgnitionToValidPoint();
+
+ // Remove old simulation and previous detections when boundary changes.
+ clearOutputs(false);
+ hotspots=[];
+ hotspotLayer.clearLayers();
+ $("hotCount").textContent="0";
+ $("highCount").textContent="—";
+ $("meanFrp").textContent="—";
+ setFirmsStatus("Area changed. Load detections again for this selected area.");
+
+ status("Selected boundary updated: "+selectedAreaName);
+}
+
+function updateHierarchy(){
+ const s=selectedHierarchy();
+
+ const byLga=allEA.filter(f=>!s.lga||lgaOf(f)===s.lga);
+ const byDistrict=byLga.filter(f=>!s.district||districtOf(f)===s.district);
+ const byWard=byDistrict.filter(f=>!s.ward||wardOf(f)===s.ward);
+
+ fillSelect("district",uniqueSorted(byLga.map(districtOf)),"All districts");
+ fillSelect("ward",uniqueSorted(byDistrict.map(wardOf)),"All wards");
+ fillSelect("ea",uniqueSorted(byWard.map(eaOf)),"All EAs");
+
+ // Preserve current selections if still valid.
+ if(s.district&&[...$("district").options].some(o=>o.value===s.district)){
+  $("district").value=s.district;
+ }
+ if(s.ward&&[...$("ward").options].some(o=>o.value===s.ward)){
+  $("ward").value=s.ward;
+ }
+ if(s.ea&&[...$("ea").options].some(o=>o.value===s.ea)){
+  $("ea").value=s.ea;
+ }
+}
+
+function onGeographyChange(level){
+ if(level==="lga"){
+  $("district").value="";
+  $("ward").value="";
+  $("ea").value="";
+ }
+ if(level==="district"){
+  $("ward").value="";
+  $("ea").value="";
+ }
+ if(level==="ward"){
+  $("ea").value="";
+ }
+
+ updateHierarchy();
+ updateAreaMap();
+}
+
+$("lga").addEventListener("change",()=>onGeographyChange("lga"));
+$("district").addEventListener("change",()=>onGeographyChange("district"));
+$("ward").addEventListener("change",()=>onGeographyChange("ward"));
+$("ea").addEventListener("change",()=>onGeographyChange("ea"));
+
+$("resetArea").addEventListener("click",()=>{
+ $("lga").value="";
+ $("district").value="";
+ $("ward").value="";
+ $("ea").value="";
+ updateHierarchy();
+ updateAreaMap();
+});
+
+/* ------------------------------------------------
+   LOAD EA GEOJSON
+------------------------------------------------ */
+
+$("eaFile").addEventListener("change",async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+
+ try{
+  const json=JSON.parse(await file.text());
+  if(!json.features||!Array.isArray(json.features)){
+   throw new Error("Please upload a GeoJSON FeatureCollection.");
+  }
+
+  allEA=json.features.filter(validPolygon);
+  eaData=json;
+
+  if(!allEA.length)throw new Error("No Polygon or MultiPolygon EAs found.");
+
+  fillSelect("lga",uniqueSorted(allEA.map(lgaOf)),"All LGAs / regions");
+  $("district").disabled=false;
+  $("ward").disabled=false;
+  $("ea").disabled=false;
+
+  $("district").value="";
+  $("ward").value="";
+  $("ea").value="";
+
+  updateHierarchy();
+  updateAreaMap();
+
+  status(allEA.length.toLocaleString()+" EA polygons loaded.");
+ }catch(err){
+  $("areaSummary").textContent="Upload error: "+err.message;
+  status("EA upload failed: "+err.message);
+ }
+});
+
+/* ------------------------------------------------
+   IGNITION POINT
+------------------------------------------------ */
+
+function setIgnition(lat,lon){
+ $("lat").value=Number(lat).toFixed(5);
+ $("lon").value=Number(lon).toFixed(5);
+
+ if(ignitionMarker)map.removeLayer(ignitionMarker);
+
+ ignitionMarker=L.circleMarker([lat,lon],{
+  radius:8,color:"#fff",weight:2,fillColor:"#172b4d",fillOpacity:1
+ }).addTo(map).bindPopup("Scenario ignition point");
+}
+
+function setMapIgnitionToValidPoint(){
+ if(!selectedFeatures.length)return;
+
+ const first=selectedFeatures[0];
+ let center;
+
+ try{center=turf.centerOfMass(first).geometry.coordinates;}
+ catch(e){return;}
+
+ if(!pointInsideSelected(center[0],center[1])){
+  try{
+   const pt=turf.pointOnFeature(first).geometry.coordinates;
+   center=pt;
+  }catch(e){return;}
+ }
+
+ setIgnition(center[1],center[0]);
+}
+
+mapInitAfter();
+
+function mapInitAfter(){
+ if(typeof L==="undefined"){
+  $("map").innerHTML="Leaflet could not load. Check internet/CDN access.";
+  mapStatus("Leaflet unavailable");
+  return;
+ }
+
+ initializeMap();
+
+ map.on("click",e=>{
+  if(!selectedFeatures.length){
+   status("Upload EA GeoJSON and select an area first.");
+   return;
+  }
+  if(!pointInsideSelected(e.latlng.lng,e.latlng.lat)){
+   status("Ignition point must be inside the selected geographic area.");
+   return;
+  }
+  setIgnition(e.latlng.lat,e.latlng.lng);
+  status("Ignition point set inside selected boundary.");
+ });
+}
+
+/* ------------------------------------------------
+   SLIDERS
+------------------------------------------------ */
+
+function slider(id,out,fn){
+ $(id).addEventListener("input",()=>$(out).textContent=fn($(id).value));
+}
+slider("wind","windVal",v=>v+"°");
+slider("speed","speedVal",v=>v+" km/h");
+slider("dry","dryVal",v=>v+"%");
+slider("humid","humidVal",v=>v+"%");
+slider("terrain","terrainVal",v=>(v/10).toFixed(1)+"×");
+
+/* ------------------------------------------------
+   CHART
+------------------------------------------------ */
+
+if(typeof Chart!=="undefined"){
+ chart=new Chart($("growthChart"),{
+  type:"line",
+  data:{
+   labels:[],
+   datasets:[{
+    label:"Predicted area (ha)",
+    data:[],
+    borderColor:"#CE1126",
+    backgroundColor:"rgba(206,17,38,.12)",
+    fill:true,
+    tension:.25
+   }]
+  },
+  options:{
+   responsive:true,
+   maintainAspectRatio:false,
+   plugins:{legend:{display:false}},
+   scales:{
+    x:{title:{display:true,text:"Simulation day"}},
+    y:{beginAtZero:true,title:{display:true,text:"Area (ha)"}}
+   }
+  }
+ });
+}
+
+/* ------------------------------------------------
+   NASA FIRMS - SELECTED AREA ONLY
+------------------------------------------------ */
+
+const GAMBIA_BBOX="-16.82,13.06,-13.79,13.83";
+
+function parseCSV(text){
+ const lines=text.trim().split(/\r?\n/);
+ if(lines.length<2)return [];
+
+ function split(line){
+  const a=[];let cur="",q=false;
+  for(let i=0;i<line.length;i++){
+   const c=line[i];
+   if(c==='"'){
+    if(q&&line[i+1]==='"'){cur+='"';i++;}
+    else q=!q;
+   }else if(c===","&&!q){a.push(cur);cur="";}
+   else cur+=c;
+  }
+  a.push(cur);return a;
+ }
+
+ const headers=split(lines[0]).map(x=>x.trim().toLowerCase());
+ return lines.slice(1).map(line=>{
+  const values=split(line),obj={};
+  headers.forEach((h,i)=>obj[h]=(values[i]||"").trim());
+  return obj;
+ });
+}
+
+function numeric(obj,keys){
+ for(const k of keys){
+  if(obj[k]!==undefined&&obj[k]!==""&&Number.isFinite(Number(obj[k])))return Number(obj[k]);
+ }
+ return NaN;
+}
+
+function conf(value){
+ const v=String(value||"").toLowerCase();
+ if(v==="h"||v==="high")return "High";
+ if(v==="n"||v==="nominal")return "Nominal";
+ if(v==="l"||v==="low")return "Low";
+ return v||"Not supplied";
+}
+
+async function loadFIRMS(){
+ if(!selectedFeatures.length){
+  setFirmsStatus("Upload and select an EA-based area first.");
+  return;
+ }
+
+ const key=$("mapkey").value.trim();
+ if(!key){setFirmsStatus("Enter your NASA FIRMS MAP_KEY.");return;}
+
+ const dataset=$("sensor").value;
+ const period=$("period").value;
+ const date=$("startDate").value;
+
+ let url="https://firms.modaps.eosdis.nasa.gov/api/area/csv/"+
+  encodeURIComponent(key)+"/"+dataset+"/"+GAMBIA_BBOX+"/"+
+  (date?"1/"+date+"/"+date:period);
+
+ $("loadFirms").disabled=true;
+ setFirmsStatus("Retrieving detections and applying selected-area filter…");
+
+ try{
+  const response=await fetch(url);
+  if(!response.ok)throw new Error("HTTP "+response.status);
+
+  const text=await response.text();
+  if(/invalid map key|invalid key|unauthorized|error:/i.test(text.slice(0,300))){
+   throw new Error(text.slice(0,160));
+  }
+
+  const rows=parseCSV(text);
+
+  const all=rows.map(o=>({
+   lat:numeric(o,["latitude","lat"]),
+   lon:numeric(o,["longitude","lon"]),
+   frp:numeric(o,["frp"]),
+   confidence:conf(o.confidence),
+   satellite:o.satellite||dataset,
+   date:o.acq_date||"",
+   time:o.acq_time||""
+  })).filter(o=>Number.isFinite(o.lat)&&Number.isFinite(o.lon));
+
+  // Strictly retain detections inside the currently selected polygons.
+  hotspots=all.filter(o=>pointInsideSelected(o.lon,o.lat));
+
+  hotspotLayer.clearLayers();
+
+  hotspots.forEach(o=>{
+   const color=o.confidence==="High"?"#d71920":
+    o.confidence==="Nominal"?"#f79009":"#f6c453";
+
+   L.circleMarker([o.lat,o.lon],{
+    radius:6,color:"#693c00",weight:1,fillColor:color,fillOpacity:.9
+   }).bindPopup(
+    "<b>NASA FIRMS</b><br>Selected area: "+selectedAreaName+
+    "<br>Date: "+o.date+"<br>Time: "+o.time+
+    "<br>Confidence: "+o.confidence+
+    "<br>FRP: "+(Number.isFinite(o.frp)?o.frp+" MW":"N/A")
+   ).addTo(hotspotLayer);
+  });
+
+  const high=hotspots.filter(o=>o.confidence==="High");
+  const frps=hotspots.map(o=>o.frp).filter(Number.isFinite);
+
+  $("hotCount").textContent=hotspots.length.toLocaleString();
+  $("highCount").textContent=high.length.toLocaleString();
+  $("meanFrp").textContent=frps.length?
+   (frps.reduce((a,b)=>a+b,0)/frps.length).toFixed(2)+" MW":"—";
+
+  setFirmsStatus(
+   all.length.toLocaleString()+" detections retrieved nationally; "+
+   hotspots.length.toLocaleString()+" are inside "+selectedAreaName+"."
+  );
+
+ }catch(err){
+  setFirmsStatus("FIRMS request failed: "+err.message+". Check MAP_KEY and network access.");
+ }finally{
+  $("loadFirms").disabled=false;
+ }
+}
+
+$("loadFirms").addEventListener("click",loadFIRMS);
+
+/* ------------------------------------------------
+   OBSERVED PERIMETER
+------------------------------------------------ */
+
+$("perimeterFile").addEventListener("change",async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+
+ if(!selectedFeatures.length){
+  status("Select an area before uploading a reference perimeter.");
+  return;
+ }
+
+ try{
+  let data=JSON.parse(await file.text());
+  if(data.type==="Feature")data={type:"FeatureCollection",features:[data]};
+
+  const features=(data.features||[]).filter(f=>
+   featureIntersectsSelected(f)
+  );
+
+  observedGeo={type:"FeatureCollection",features};
+
+  // Display only reference features that intersect the selected geography.
+  observedLayer.clearLayers();
+  observedLayer.addData(observedGeo);
+
+  const area=features.reduce((sum,f)=>{
+   try{return sum+turf.area(f)/10000;}catch(e){return sum;}
+  },0);
+
+  $("obsArea").textContent=area.toLocaleString(undefined,{maximumFractionDigits:1});
+
+  if(simulation)validate();
+  status(features.length+" reference features intersect the selected area.");
+ }catch(err){
+  status("Perimeter error: "+err.message);
+ }
+});
+
+/* ------------------------------------------------
+   SPREAD SIMULATION WITH SELECTED-AREA MASK
+------------------------------------------------ */
+
+function unproject(x,y,lat0,lon0){
+ const R=6378137;
+ return [
+  lat0+y/R*180/Math.PI,
+  lon0+x/(R*Math.cos(lat0*Math.PI/180))*180/Math.PI
+ ];
+}
+
+function simulate(){
+ if(!selectedFeatures.length){
+  status("Upload EA GeoJSON and select an analysis area first.");
+  return;
+ }
+
+ const lat=Number($("lat").value);
+ const lon=Number($("lon").value);
+
+ if(!pointInsideSelected(lon,lat)){
+  status("Ignition point is outside the selected area. Click inside the selected boundary.");
+  return;
+ }
+
+ const cell=Number($("cell").value);
+ const days=Number($("days").value);
+
+ const bounds=selectedAreaBounds();
+ if(!bounds||!bounds.isValid()){
+  status("Could not calculate the selected area bounds.");
+  return;
+ }
+
+ const southWest=bounds.getSouthWest();
+ const northEast=bounds.getNorthEast();
+
+ // Convert the selected boundary bounds into a local metric grid.
+ const meanLat=(southWest.lat+northEast.lat)/2;
+ const metersPerLat=111320;
+ const metersPerLon=111320*Math.cos(meanLat*Math.PI/180);
+
+ const width=(northEast.lng-southWest.lng)*metersPerLon;
+ const height=(northEast.lat-southWest.lat)*metersPerLat;
+
+ const pad=cell*2;
+ const nX=Math.ceil((width+pad*2)/cell);
+ const nY=Math.ceil((height+pad*2)/cell);
+
+ if(nX*nY>180000){
+  status("Selected area grid is too large. Increase cell size.");
+  return;
+ }
+
+ const originLon=southWest.lng-pad/metersPerLon;
+ const originLat=southWest.lat-pad/metersPerLat;
+
+ function gridPoint(x,y){
+  return [
+   originLon+(x+.5)*cell/metersPerLon,
+   originLat+(y+.5)*cell/metersPerLat
+  ];
+ }
+
+ const size=nX*nY;
+ const probability=new Float32Array(size);
+ const inside=new Uint8Array(size);
+
+ let start=-1;
+
+ // Rasterize only cells whose centres are inside the selected EA polygons.
+ for(let y=0;y<nY;y++){
+  for(let x=0;x<nX;x++){
+   const id=y*nX+x;
+   const xy=gridPoint(x,y);
+
+   if(pointInsideSelected(xy[0],xy[1])){
+    inside[id]=1;
+    if(start<0){
+     // nearest valid cell to the ignition location
+     const dx=(xy[0]-lon)*metersPerLon;
+     const dy=(xy[1]-lat)*metersPerLat;
+     if(Math.hypot(dx,dy)<cell*.8)start=id;
+    }
+   }
+  }
+ }
+
+ if(start<0){
+  let best=Infinity;
+  for(let i=0;i<size;i++){
+   if(!inside[i])continue;
+   const x=i%nX,y=Math.floor(i/nX);
+   const xy=gridPoint(x,y);
+   const d=Math.hypot((xy[0]-lon)*metersPerLon,(xy[1]-lat)*metersPerLat);
+   if(d<best){best=d;start=i;}
+  }
+ }
+
+ if(start<0){
+  status("No raster cells fall inside the selected area.");
+  return;
+ }
+
+ probability[start]=1;
+
+ const wind=Number($("wind").value)*Math.PI/180;
+ const speed=Number($("speed").value);
+ const dry=Number($("dry").value)/100;
+ const humidity=Number($("humid").value)/100;
+ const terrain=Number($("terrain").value)/10;
+
+ const base=Math.max(.008,Math.min(.18,
+  .025+dry*.10+speed*.0018-humidity*.055
+ ))*terrain;
+
+ const directions=[
+  [-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]
+ ];
+
+ let active=[start];
+ const history=[];
+
+ for(let hour=1;hour<=days*24;hour++){
+  const touched=new Set();
+  const next=[];
+
+  for(const id of active){
+   const y=Math.floor(id/nX),x=id-y*nX;
+
+   for(const [dy,dx] of directions){
+    const xx=x+dx,yy=y+dy;
+    if(xx<0||yy<0||xx>=nX||yy>=nY)continue;
+
+    const ni=yy*nX+xx;
+    if(!inside[ni]||probability[ni]>=.5||touched.has(ni))continue;
+
+    const bearing=Math.atan2(dx,-dy);
+    const delta=Math.atan2(Math.sin(bearing-wind),Math.cos(bearing-wind));
+    const windFactor=1+Math.min(2,speed/25)*Math.max(0,Math.cos(delta));
+    const diagonal=(dx&&dy)?Math.SQRT1_2:1;
+    const p=Math.min(.42,base*windFactor*diagonal);
+
+    touched.add(ni);
+    probability[ni]=Math.max(probability[ni],p*probability[id]);
+   }
+  }
+
+  for(const id of touched){
+   if(probability[id]>.08)next.push(id);
+  }
+
+  active=next;
+
+  if(hour%24===0||hour===days*24){
+   let count=0;
+   for(let i=0;i<size;i++){
+    if(inside[i]&&probability[i]>=.5)count++;
+   }
+   history.push({day:Math.ceil(hour/24),area:count*cell*cell/10000});
+  }
+
+  if(!active.length)break;
+ }
+
+ const predicted=[];
+ let area=0;
+
+ for(let i=0;i<size;i++){
+  if(inside[i]&&probability[i]>=.5){
+   predicted.push(i);
+   area+=cell*cell/10000;
+  }
+ }
+
+ simulation={
+  probability,inside,nX,nY,cell,days,originLon,originLat,
+  metersPerLon,metersPerLat,selectedFeatures,
+  predicted,history,predArea:area,
+  ignition:[lat,lon],areaName:selectedAreaName
+ };
+
+ $("predArea").textContent=area.toLocaleString(undefined,{maximumFractionDigits:1});
+ $("gridInfo").textContent=nX+" × "+nY+" / "+cell+" m";
+
+ if(chart){
+  chart.data.labels=history.map(h=>"Day "+h.day);
+  chart.data.datasets[0].data=history.map(h=>h.area);
+  chart.update();
+ }
+
+ drawPrediction();
+ if(observedGeo)validate();
+
+ $("interpretation").textContent=
+  "Simulation restricted to "+selectedAreaName+
+  ". Predicted burned area: "+area.toFixed(1)+
+  " ha. Cells outside the selected EA boundary are excluded.";
+
+ status("Selected-area simulation completed.");
+}
+
+function drawPrediction(){
+ if(predictionLayer)map.removeLayer(predictionLayer);
+
+ const r=simulation;
+ const canvas=document.createElement("canvas");
+ canvas.width=r.nX;
+ canvas.height=r.nY;
+
+ const ctx=canvas.getContext("2d");
+ const img=ctx.createImageData(r.nX,r.nY);
+
+ for(let i=0;i<r.probability.length;i++){
+  const p=r.probability[i];
+  if(r.inside[i]&&p>=.5){
+   const k=i*4;
+   img.data[k]=240;
+   img.data[k+1]=68;
+   img.data[k+2]=56;
+   img.data[k+3]=Math.round(80+160*Math.min(1,p));
+  }
+ }
+
+ ctx.putImageData(img,0,0);
+
+ const sw=[
+  r.originLat,
+  r.originLon
+ ];
+
+ const ne=[
+  r.originLat+r.nY*r.cell/r.metersPerLat,
+  r.originLon+r.nX*r.cell/r.metersPerLon
+ ];
+
+ predictionLayer=L.imageOverlay(
+  canvas.toDataURL(),
+  [[sw[0],sw[1]],[ne[0],ne[1]]],
+  {opacity:.85}
+ ).addTo(map);
+
+ // Re-apply selected boundary above the prediction overlay.
+ if(eaLayer)eaLayer.bringToFront();
+ if(ignitionMarker)ignitionMarker.bringToFront();
+}
+
+/* ------------------------------------------------
+   VALIDATION: ONLY CELLS INSIDE SELECTED AREA
+------------------------------------------------ */
+
+function validate(){
+ if(!simulation||!observedGeo)return;
+
+ const r=simulation;
+ const cellArea=r.cell*r.cell/10000;
+ const observed=observedGeo.features||[];
+
+ let tp=0,fp=0,fn=0;
+
+ for(let i=0;i<r.probability.length;i++){
+  if(!r.inside[i])continue;
+
+  const predicted=r.probability[i]>=.5;
+  const x=i%r.nX;
+  const y=Math.floor(i/r.nX);
+
+  const lon=r.originLon+(x+.5)*r.cell/r.metersPerLon;
+  const lat=r.originLat+(y+.5)*r.cell/r.metersPerLat;
+
+  const pt=turf.point([lon,lat]);
+
+  const isObserved=observed.some(f=>{
+   if(!f.geometry||!["Polygon","MultiPolygon"].includes(f.geometry.type))return false;
+   try{return turf.booleanPointInPolygon(pt,f);}
+   catch(e){return false;}
+  });
+
+  if(predicted&&isObserved)tp++;
+  else if(predicted&&!isObserved)fp++;
+  else if(!predicted&&isObserved)fn++;
+ }
+
+ const precision=tp/(tp+fp||1);
+ const recall=tp/(tp+fn||1);
+ const iou=tp/(tp+fp+fn||1);
+
+ $("precision").textContent=(precision*100).toFixed(1)+"%";
+ $("recall").textContent=(recall*100).toFixed(1)+"%";
+ $("iou").textContent=(iou*100).toFixed(1)+"%";
+ $("missed").textContent=(fn*cellArea).toLocaleString(undefined,{maximumFractionDigits:1});
+
+ $("tp").textContent=tp.toLocaleString();
+ $("fp").textContent=fp.toLocaleString();
+ $("fn").textContent=fn.toLocaleString();
+
+ $("interpretation").textContent=
+  "Selected-area validation for "+r.areaName+
+  ": precision "+(precision*100).toFixed(1)+
+  "%, recall "+(recall*100).toFixed(1)+
+  "%, IoU "+(iou*100).toFixed(1)+
+  "%. Estimated missed area: "+(fn*cellArea).toFixed(1)+" ha.";
+}
+
+/* ------------------------------------------------
+   OUTPUT RESET
+------------------------------------------------ */
+
+function clearOutputs(clearPerimeter=true){
+ if(predictionLayer)map.removeLayer(predictionLayer);
+ predictionLayer=null;
+ simulation=null;
+
+ $("predArea").textContent="—";
+ $("precision").textContent="—";
+ $("recall").textContent="—";
+ $("iou").textContent="—";
+ $("missed").textContent="—";
+ $("tp").textContent="—";
+ $("fp").textContent="—";
+ $("fn").textContent="—";
+ $("gridInfo").textContent="—";
+
+ if(clearPerimeter){
+  observedGeo=null;
+  observedLayer.clearLayers();
+  $("obsArea").textContent="—";
+ }
+
+ if(chart){
+  chart.data.labels=[];
+  chart.data.datasets[0].data=[];
+  chart.update();
+ }
+
+ $("interpretation").textContent="Run a simulation for the selected area.";
+}
+
+/* ------------------------------------------------
+   BUTTONS
+------------------------------------------------ */
+
+$("run").addEventListener("click",()=>{
+ try{
+  status("Running selected-area simulation…");
+  setTimeout(simulate,30);
+ }catch(e){
+  status("Simulation error: "+e.message);
+ }
+});
+
+$("clear").addEventListener("click",()=>{
+ clearOutputs(true);
+ hotspotLayer.clearLayers();
+ hotspots=[];
+ $("hotCount").textContent="0";
+ $("highCount").textContent="—";
+ $("meanFrp").textContent="—";
+ status("Outputs cleared.");
+});
+
+$("export").addEventListener("click",()=>{
+ if(!simulation){status("Run the simulation first.");return;}
+
+ const r=simulation;
+ const features=[];
+
+ for(const id of r.predicted){
+  const x=id%r.nX;
+  const y=Math.floor(id/r.nX);
+
+  const x0=r.originLon+x*r.cell/r.metersPerLon;
+  const x1=x0+r.cell/r.metersPerLon;
+  const y0=r.originLat+y*r.cell/r.metersPerLat;
+  const y1=y0+r.cell/r.metersPerLat;
+
+  features.push({
+   type:"Feature",
+   properties:{
+    probability:r.probability[id],
+    cell_size_m:r.cell,
+    analysis_area:r.areaName
+   },
+   geometry:{
+    type:"Polygon",
+    coordinates:[[
+     [x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]
+    ]]
+   }
+  });
+ }
+
+ download(
+  "Selected_area_predicted_wildfire.geojson",
+  JSON.stringify({
+   type:"FeatureCollection",
+   features,
+   properties:{
+    analysis_area:r.areaName,
+    note:"Predicted cells are limited to the selected EA-based boundary.",
+    model:"Exploratory simplified scenario model"
+   }
+  }),
+  "application/geo+json"
+ );
+});
+
+$("report").addEventListener("click",()=>{
+ if(!simulation){status("Run the simulation first.");return;}
+
+ const r=simulation;
+ const rows=[
+  ["Parameter","Value"],
+  ["Selected area",r.areaName],
+  ["Selected EAs",r.selectedFeatures.length],
+  ["Ignition latitude",r.ignition[0]],
+  ["Ignition longitude",r.ignition[1]],
+  ["Duration days",r.days],
+  ["Cell size metres",r.cell],
+  ["Predicted area ha",r.predArea],
+  ["FIRMS detections inside area",hotspots.length],
+  ["Precision",$("precision").textContent],
+  ["Recall",$("recall").textContent],
+  ["IoU",$("iou").textContent],
+  ["Missed area ha",$("missed").textContent],
+  ["Model","Simplified exploratory scenario"]
+ ];
+
+ const csv=rows.map(row=>
+  row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")
+ ).join("\n");
+
+ download("Selected_area_wildfire_report.csv",csv,"text/csv");
+});
+
+function download(name,content,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=name;
+ document.body.appendChild(a);
+ a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+})();
+</script>
+</body>
+</html>
